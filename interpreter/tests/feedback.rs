@@ -1,27 +1,27 @@
-use std::path::Path;
-
 use interpreter::feedback::{FeedbackTurn, save_turn};
 
 #[test]
-fn saves_the_complete_correction_turn_as_json() {
+fn appends_complete_correction_turns_to_one_json_list() {
     let temp = tempfile::tempdir().unwrap();
-    let turn = FeedbackTurn::new(
+    let first = FeedbackTurn::new(
         "list project files",
         "ls /not-a-real-directory",
         "find . -maxdepth 1 -type f",
     );
+    let second = FeedbackTurn::new("show current directory", "pwd --bad", "pwd");
 
-    let path = save_turn(temp.path(), &turn).unwrap();
-    let saved: serde_json::Value =
+    let path = save_turn(temp.path(), &first).unwrap();
+    let second_path = save_turn(temp.path(), &second).unwrap();
+    let saved: Vec<serde_json::Value> =
         serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
 
-    assert!(
-        path.parent()
-            .is_some_and(|parent| parent == Path::new(temp.path()))
-    );
-    assert_eq!(saved["input"], "list project files");
-    assert_eq!(saved["failed_output"], "ls /not-a-real-directory");
-    assert_eq!(saved["corrected_feedback"], "find . -maxdepth 1 -type f");
+    assert_eq!(path, temp.path().join("corrected_commands.json"));
+    assert_eq!(second_path, path);
+    assert_eq!(saved.len(), 2);
+    assert_eq!(saved[0]["input"], "list project files");
+    assert_eq!(saved[0]["failed_output"], "ls /not-a-real-directory");
+    assert_eq!(saved[0]["corrected_feedback"], "find . -maxdepth 1 -type f");
+    assert_eq!(saved[1]["corrected_feedback"], "pwd");
 }
 
 #[cfg(unix)]

@@ -169,21 +169,25 @@ The buffer is rewritten in place. Edit if you need to, press Enter to run.
 Each shell integration retains the input and generated command from the most
 recent `Ctrl-G` rewrite in that shell session. Press `Ctrl-R` to open a TUI with
 those two values displayed read-only plus a text area for the corrected command.
-Saving creates one JSON file under `~/.local/share/interpreter/feedback/` on
-Linux (or the equivalent XDG data directory):
+Saving appends the turn to
+`~/.local/share/interpreter/feedback/corrected_commands.json` on Linux (or the
+equivalent XDG data directory). The file is a JSON list, so it can be uploaded
+as one feedback dataset:
 
 ```json
-{
-  "input": "list files modified today",
-  "failed_output": "ls --today",
-  "corrected_feedback": "find . -type f -daystart -mtime 0"
-}
+[
+  {
+    "input": "list files modified today",
+    "failed_output": "ls --today",
+    "corrected_feedback": "find . -type f -daystart -mtime 0"
+  }
+]
 ```
 
-The directory is intentionally local-only, and each JSON file is created with
-owner-only permissions on Unix. Feedback can contain prompts and commands with
-sensitive paths or arguments; review it before sharing or using it as training
-data.
+The directory is intentionally local-only, and `corrected_commands.json` is
+created with owner-only permissions on Unix. Feedback can contain prompts and
+commands with sensitive paths or arguments; review it before sharing or using it
+as training data.
 
 The binary itself is also runnable directly:
 

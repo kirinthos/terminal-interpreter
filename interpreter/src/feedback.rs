@@ -5,7 +5,6 @@
 //! shows both values and saves the user's replacement command as JSON.
 
 use std::path::{Path, PathBuf};
-use std::time::{SystemTime, UNIX_EPOCH};
 
 use anyhow::{Context, Result, anyhow};
 use cursive::Cursive;
@@ -14,6 +13,7 @@ use cursive::views::{Dialog, LinearLayout, TextArea, TextView};
 use serde::{Deserialize, Serialize};
 
 const CORRECTION_NAME: &str = "feedback_correction";
+const CORRECTED_COMMANDS_FILE: &str = "corrected_commands.json";
 
 /// A complete correction turn captured from the shell widget.
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -47,8 +47,8 @@ pub fn default_feedback_directory() -> Result<PathBuf> {
     Ok(dirs.data_local_dir().join("feedback"))
 }
 
-/// Save a correction as a single JSON document. Empty corrections are rejected
-/// so accidental Ctrl-R invocations do not create unusable training examples.
+/// Append a correction to `corrected_commands.json`. Empty corrections are
+/// rejected so accidental Ctrl-R invocations do not create unusable examples.
 pub fn save_turn(directory: &Path, turn: &FeedbackTurn) -> Result<PathBuf> {
     if turn.corrected_feedback.trim().is_empty() {
         return Err(anyhow!("corrected feedback must not be blank"));
@@ -57,12 +57,17 @@ pub fn save_turn(directory: &Path, turn: &FeedbackTurn) -> Result<PathBuf> {
     std::fs::create_dir_all(directory)
         .with_context(|| format!("creating feedback directory {}", directory.display()))?;
 
-    let timestamp = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .context("system clock is before the Unix epoch")?
-        .as_nanos();
-    let path = directory.join(format!("feedback-{timestamp}.json"));
-    let json = serde_json::to_string_pretty(turn).context("serializing feedback turn")?;
+    let path = directory.join(CORRECTED_COMMANDS_FILE);
+    let mut turns: Vec<FeedbackTurn> = match std::fs::read_to_string(&path) {
+        Ok(json) => serde_json::from_str(&json)
+            .with_context(|| format!("parsing feedback file {}", path.display()))?,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Vec::new(),
+        Err(error) => {
+            return Err(error).with_context(|| format!("reading feedback file {}", path.display()));
+        }
+    };
+    turns.push(turn.clone());
+    let json = serde_json::to_string_pretty(&turns).context("serializing feedback turns")?;
     std::fs::write(&path, json)
         .with_context(|| format!("writing feedback file {}", path.display()))?;
     #[cfg(unix)]
