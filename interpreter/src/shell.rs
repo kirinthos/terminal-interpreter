@@ -131,6 +131,19 @@ fn bytecount_newlines(buf: &[u8]) -> usize {
     buf.iter().filter(|&&b| b == b'\n').count()
 }
 
+fn history_path(kind: ShellKind) -> Result<PathBuf> {
+    let home = std::env::var("HOME").map(PathBuf::from)?;
+    let p = match kind {
+        ShellKind::Bash => home.join(".bash_history"),
+        ShellKind::Zsh => std::env::var("HISTFILE")
+            .map(PathBuf::from)
+            .unwrap_or_else(|_| home.join(".zsh_history")),
+        ShellKind::Fish => home.join(".local/share/fish/fish_history"),
+        ShellKind::Unknown => home.join(".sh_history"),
+    };
+    Ok(p)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -231,17 +244,4 @@ mod tests {
     // Silence dead-code warning for the helper re-export above.
     #[allow(dead_code)]
     fn _force_use(_: &dyn Write) {}
-}
-
-fn history_path(kind: ShellKind) -> Result<PathBuf> {
-    let home = std::env::var("HOME").map(PathBuf::from)?;
-    let p = match kind {
-        ShellKind::Bash => home.join(".bash_history"),
-        ShellKind::Zsh => std::env::var("HISTFILE")
-            .map(PathBuf::from)
-            .unwrap_or_else(|_| home.join(".zsh_history")),
-        ShellKind::Fish => home.join(".local/share/fish/fish_history"),
-        ShellKind::Unknown => home.join(".sh_history"),
-    };
-    Ok(p)
 }

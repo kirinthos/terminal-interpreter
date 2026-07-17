@@ -22,6 +22,9 @@ https://github.com/user-attachments/assets/d7c3c32b-b5c9-44da-babb-f389ae714db4
 
 - **In-place command rewriting.** Press a hotkey (default `Ctrl-G`); your prompt
   is replaced with a real, runnable command you can edit before pressing Enter.
+- **Correction feedback.** Press `Ctrl-R` after a rewrite to inspect the prompt
+  and generated command, enter the command that should have been produced, and
+  save the complete turn as a local JSON feedback example.
 - **Multiple providers.** First-class support for OpenAI, Anthropic, and a local
   Ollama server. Switch via a single `provider/model-name` string.
 - **Live model catalogue with pricing.** `--model-list` pulls the current model
@@ -143,7 +146,9 @@ If you'd rather wire it up yourself:
    source ~/.config/interpreter/interpreter.fish
    ```
 
-4. **Open a new shell**. Type a prompt, press `Ctrl-G`.
+4. **Open a new shell**. Type a prompt, press `Ctrl-G`. If the generated command
+   needs correction, press `Ctrl-R`, enter the replacement command in the
+   correction TUI, and save it.
 
 ---
 
@@ -158,6 +163,27 @@ $ ls -alt
 ```
 
 The buffer is rewritten in place. Edit if you need to, press Enter to run.
+
+### Correcting a generated command
+
+Each shell integration retains the input and generated command from the most
+recent `Ctrl-G` rewrite in that shell session. Press `Ctrl-R` to open a TUI with
+those two values displayed read-only plus a text area for the corrected command.
+Saving creates one JSON file under `~/.local/share/interpreter/feedback/` on
+Linux (or the equivalent XDG data directory):
+
+```json
+{
+  "input": "list files modified today",
+  "failed_output": "ls --today",
+  "corrected_feedback": "find . -type f -daystart -mtime 0"
+}
+```
+
+The directory is intentionally local-only, and each JSON file is created with
+owner-only permissions on Unix. Feedback can contain prompts and commands with
+sensitive paths or arguments; review it before sharing or using it as training
+data.
 
 The binary itself is also runnable directly:
 
@@ -184,6 +210,8 @@ interpreter [OPTIONS] [COMMAND]...
       --install                  Install the shell integration for the current
                                  shell, open the TUI, then print rc-file setup
                                  instructions.
+      --feedback                 Open the correction TUI (used by the Ctrl-R
+                                 shell binding).
   -h, --help                     Print help.
   -V, --version                  Print version.
 ```
@@ -195,6 +223,7 @@ interpreter [OPTIONS] [COMMAND]...
 | `INTERPRETER_CONFIG` | Path to the config file. Overridden by `--config`.                                                    |
 | `INTERPRETER_BIN`    | Read by the shell integration scripts to locate the binary. Defaults to `interpreter` (uses `$PATH`). |
 | `INTERPRETER_KEY`    | Override the hotkey. Shell-specific syntax — e.g. `^G` in zsh, `"\C-g"` in bash, `\cg` in fish.       |
+| `INTERPRETER_FEEDBACK_KEY` | Override the correction hotkey. Defaults to `Ctrl-R` (`^R`, `"\C-r"`, or `\cr` respectively). |
 
 ---
 
