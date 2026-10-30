@@ -21,6 +21,7 @@ const FISH_SCRIPT: &str = include_str!("../../shell/interpreter.fish");
 /// Default hotkey advertised in the post-install usage hint. Keep in sync
 /// with the `INTERPRETER_KEY` default in each `shell/interpreter.*` file.
 const DEFAULT_HOTKEY: &str = "Ctrl-G";
+const DEFAULT_FEEDBACK_HOTKEY: &str = "Ctrl-R";
 
 struct ShellInstall {
     /// Filename written to the config directory (e.g. `interpreter.zsh`).
@@ -126,9 +127,14 @@ fn print_post_install(install: &ShellInstall, script_path: &Path) {
            which you can review and then run with Enter.",
         key = DEFAULT_HOTKEY
     );
+    println!(
+        "\n  • Press {key} after a rewrite to correct it in a TUI and save a\n\
+         feedback JSON record under your local interpreter data directory.",
+        key = DEFAULT_FEEDBACK_HOTKEY
+    );
     println!();
     println!(
-        "Override the hotkey by exporting INTERPRETER_KEY before sourcing\n\
-         the integration file (e.g. INTERPRETER_KEY='^[i' for Alt-i in zsh)."
+        "Override either hotkey by exporting INTERPRETER_KEY or\n\
+         INTERPRETER_FEEDBACK_KEY before sourcing the integration file."
     );
 }

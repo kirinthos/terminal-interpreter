@@ -6,11 +6,13 @@
 #     source /path/to/terminal-interpreter/shell/interpreter.fish
 #
 # Press Ctrl-G on the command line to send the current buffer to
-# `interpreter` and replace it in-place. Rebind by setting
-# INTERPRETER_KEY (fish bind syntax, e.g. \cg, \ei).
+# `interpreter` and replace it in-place. Ctrl-R opens a correction TUI for the
+# most recent generated command. Rebind with INTERPRETER_KEY or
+# INTERPRETER_FEEDBACK_KEY (fish bind syntax, e.g. \cg, \ei).
 
 set -q INTERPRETER_BIN; or set -g INTERPRETER_BIN interpreter
 set -q INTERPRETER_KEY; or set -g INTERPRETER_KEY \cg
+set -q INTERPRETER_FEEDBACK_KEY; or set -g INTERPRETER_FEEDBACK_KEY \cr
 if not set -q INTERPRETER_CONFIG
   if test (uname -s) = Darwin
     set -g INTERPRETER_CONFIG "$HOME/Library/Application Support/interpreter/config.json"
@@ -27,6 +29,20 @@ function _interpreter_widget
 
     commandline -r -- "$output"
     commandline -f end-of-line
+    set -g _INTERPRETER_LAST_INPUT "$input"
+    set -g _INTERPRETER_LAST_OUTPUT "$output"
+end
+
+function _interpreter_feedback_widget
+    if not set -q _INTERPRETER_LAST_INPUT; or not set -q _INTERPRETER_LAST_OUTPUT
+        echo "interpreter: no generated command is available to correct" >&2
+        return 1
+    end
+    $INTERPRETER_BIN --feedback \
+        --feedback-input "$_INTERPRETER_LAST_INPUT" \
+        --failed-output "$_INTERPRETER_LAST_OUTPUT"
+    commandline -f repaint
 end
 
 bind $INTERPRETER_KEY _interpreter_widget
+bind $INTERPRETER_FEEDBACK_KEY _interpreter_feedback_widget

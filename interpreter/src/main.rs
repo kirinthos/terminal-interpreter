@@ -3,7 +3,7 @@ use clap::Parser;
 
 use interpreter::cli::Cli;
 use interpreter::config::{self, Config};
-use interpreter::{init_tui, install, llm_client, model_list, shell};
+use interpreter::{feedback, init_tui, install, llm_client, model_list, shell};
 
 fn resolve_config_path(cli: &Cli) -> Result<std::path::PathBuf> {
     cli.config
@@ -23,6 +23,17 @@ async fn main() -> Result<()> {
         .init();
 
     let cli = Cli::parse();
+
+    if cli.feedback {
+        let input = cli
+            .feedback_input
+            .ok_or_else(|| anyhow::anyhow!("--feedback requires --feedback-input"))?;
+        let failed_output = cli
+            .failed_output
+            .ok_or_else(|| anyhow::anyhow!("--feedback requires --failed-output"))?;
+        return feedback::run(input, failed_output);
+    }
+
     let config = Config::load(cli.config.as_deref())?.with_overrides(&cli);
 
     if cli.model_list {

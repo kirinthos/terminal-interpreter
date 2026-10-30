@@ -48,6 +48,18 @@ pub struct Cli {
     /// command and usage hint.
     #[arg(long)]
     pub install: bool,
+
+    /// Open a TUI to correct the command produced by the last shell rewrite.
+    #[arg(long)]
+    pub feedback: bool,
+
+    /// Original natural-language input shown in the correction TUI.
+    #[arg(long, requires = "feedback", value_name = "INPUT")]
+    pub feedback_input: Option<String>,
+
+    /// Generated command shown in the correction TUI.
+    #[arg(long, requires = "feedback", value_name = "COMMAND")]
+    pub failed_output: Option<String>,
 }
 
 impl Cli {
